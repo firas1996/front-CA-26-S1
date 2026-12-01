@@ -1,5 +1,16 @@
-import { Component, HostListener, computed, input, output, signal } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Users } from '../../app/services/users';
+import { Tickets } from '../../app/services/tickets';
 
 type Priority = 'Low' | 'Medium' | 'High';
 
@@ -9,10 +20,13 @@ type Priority = 'Low' | 'Medium' | 'High';
   templateUrl: './add-ticket.html',
   styleUrl: './add-ticket.css',
 })
-export class AddTicket {
+export class AddTicket implements OnInit {
   open = input(false);
   users = input<any[]>([]);
   closed = output<void>();
+  UserService = inject(Users);
+  TicketService = inject(Tickets);
+  userlist = Array<any>;
 
   readonly priorities: Priority[] = ['Low', 'Medium', 'High'];
 
@@ -23,6 +37,18 @@ export class AddTicket {
   assigneeQuery = '';
   attempted = false;
   private selectedIds = signal<string[]>([]);
+
+  ngOnInit(): void {
+    this.UserService.getusers().subscribe({
+      next: (res: any) => {
+        this.userlist = res.data;
+        console.log('users', this.userlist);
+      },
+      error: (err) => {
+        console.log(err);
+      },
+    });
+  }
 
   teammates = computed(() => {
     const value = this.users();
@@ -73,7 +99,16 @@ export class AddTicket {
 
   onSubmit() {
     this.attempted = true;
-    if (!this.title.trim()) return;
+    console.log('aa');
+    this.TicketService.createticket({
+      title: this.title,
+      description: this.description,
+      due_date: this.dueDate,
+      assigned_to: this.selectedIds(),
+      priority: this.priority,
+    });
+    console.log('create ticket', this.selectedIds());
+
     this.close();
   }
 
